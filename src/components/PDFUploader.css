@@ -1,0 +1,100 @@
+.pdf-uploader {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.pdf-uploader h2 {
+  margin-bottom: 1rem;
+  color: #333;
+}
+
+.upload-info {
+  background: #fef3c7;
+  padding: 1rem;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+}
+
+.upload-info p {
+  margin-bottom: 0.5rem;
+  color: #92400e;
+}
+
+.upload-info p:last-child {
+  margin-bottom: 0;
+}
+
+.file-input-wrapper {
+  margin: 1.5rem 0;
+}
+
+.file-input-wrapper input[type="file"] {
+  display: none;
+}
+
+.file-label {
+  display: inline-block;
+  padding: 1rem 2rem;
+  background: #f3f4f6;
+  border: 2px dashed #9ca3af;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.file-label:hover {
+  background: #e5e7eb;
+  border-color: #6b7280;
+}
+
+.upload-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+.upload-actions .btn {
+  padding: 0.75rem 1.5rem;
+}
+
+.upload-actions .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pdf-uploader .form-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.pdf-uploader .form-group label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+  color: #374151;
+}
+
+.pdf-uploader .form-group input,
+.pdf-uploader .form-group select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 2px solid #e5e7eb;
+  border-radius: 6px;
+  font-size: 1rem;
+  transition: border-color 0.2s;
+  background: white;
+}
+
+.pdf-uploader .form-group input:focus,
+.pdf-uploader .form-group select:focus {
+  outline: none;
+  border-color: #4f46e5;
+}
+
