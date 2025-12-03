@@ -50,6 +50,25 @@
   color: #92400e;
 }
 
+.question-info .badge.difficulty {
+  font-weight: 700;
+}
+
+.question-info .badge.difficulty-easy {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.question-info .badge.difficulty-medium {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.question-info .badge.difficulty-hard {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 .question-info .badge.source {
   background: #e0e7ff;
   color: #3730a3;
@@ -60,6 +79,8 @@
   border-radius: 12px;
   padding: 2.5rem;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  position: relative;
+  overflow: visible;
 }
 
 .question-text {
@@ -85,6 +106,10 @@
 }
 
 .option-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -199,24 +224,83 @@
   border-color: #ef4444;
 }
 
-.confirm-btn {
-  width: 100%;
-  padding: 1rem;
-  margin-top: 1.5rem;
-  background: #4f46e5;
+.submit-option-btn {
+  margin-left: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   color: white;
   border: none;
-  border-radius: 10px;
-  font-size: 1.1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+}
+
+.submit-option-btn:hover {
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.submit-section {
+  margin-top: 2rem;
+  margin-bottom: 2rem;
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  animation: fadeIn 0.3s ease-in;
+  padding: 1rem 0;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.confirm-btn {
+  width: 100% !important;
+  max-width: 400px;
+  padding: 1.25rem 2rem !important;
+  margin: 0 !important;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 12px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
 
 .confirm-btn:hover {
-  background: #4338ca;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(79, 70, 229, 0.3);
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+  transform: translateY(-3px);
+  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+}
+
+.confirm-btn:active {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 10px rgba(102, 126, 234, 0.4);
+}
+
+.confirm-btn.next-btn {
+  margin-top: 1rem;
 }
 
 .result-box {
@@ -224,6 +308,8 @@
   padding: 2rem;
   border-radius: 12px;
   text-align: center;
+  position: relative;
+  overflow: visible;
 }
 
 .result-box.correct {
@@ -262,6 +348,33 @@
   color: #991b1b;
 }
 
+.correct-answer-box {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: #f0f9ff;
+  border: 2px solid #0ea5e9;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.correct-answer-label {
+  font-size: 0.95rem;
+  color: #0369a1;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.correct-answer-value {
+  font-size: 1.3rem;
+  color: #0c4a6e;
+  margin: 0;
+}
+
+.correct-answer-value strong {
+  color: #0284c7;
+  font-size: 1.5rem;
+}
+
 .correct-answer {
   margin-top: 1rem;
   font-size: 1.1rem;
@@ -282,6 +395,7 @@
   gap: 1rem;
   align-items: center;
   flex-wrap: wrap;
+  position: relative;
 }
 
 @media (max-width: 768px) {
@@ -329,35 +443,33 @@
 
 .difficulty-selector {
   position: relative;
-}
-
-.menu-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 99;
-  background: transparent;
+  z-index: 10001;
+  display: inline-block;
 }
 
 .difficulty-menu {
   position: absolute;
-  bottom: 100%;
+  bottom: calc(100% + 0.5rem);
   left: 50%;
   transform: translateX(-50%);
-  margin-bottom: 0.5rem;
   background: white;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
-  z-index: 100;
-  min-width: 160px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  overflow: visible;
+  z-index: 10002;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid #e5e7eb;
+  visibility: visible;
+  opacity: 1;
 }
 
 .difficulty-option {
   display: block;
   width: 100%;
+  pointer-events: auto;
+  cursor: pointer;
   padding: 0.75rem 1rem;
   border: none;
   background: white;

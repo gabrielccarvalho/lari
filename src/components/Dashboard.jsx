@@ -123,6 +123,57 @@ function Dashboard({ questions }) {
     <div className="dashboard">
       <h2>📊 Suas Estatísticas</h2>
 
+      {/* Seção de Tempo de Estudo */}
+      <div className="study-time-section">
+        <div className="study-time-card">
+          {/* Lado Esquerdo - Horas Totais */}
+          <div className="study-time-left">
+            <div className="study-time-icon">⏰</div>
+            <div className="study-time-content">
+              <h3>Total de Horas Estudadas</h3>
+              <div className="study-time-display">
+                <div className="study-time-main">
+                  <span className="study-time-value">{studyTime.hours}</span>
+                  <span className="study-time-unit">horas</span>
+                </div>
+                <div className="study-time-details">
+                  <span>{studyTime.minutes} minutos</span>
+                  {studyTime.hours === 0 && <span>{studyTime.seconds} segundos</span>}
+                </div>
+              </div>
+              <div className="study-time-total">
+                Total: {studyTime.formatted}
+              </div>
+            </div>
+          </div>
+
+          {/* Divisor */}
+          <div className="card-divider"></div>
+
+          {/* Lado Direito - Ofensiva */}
+          <div className="study-time-right">
+            <div className="streak-icon">🔥</div>
+            <div className="streak-content">
+              <h3>Dias Consecutivos</h3>
+              <div className="streak-display">
+                <div className={`streak-value ${streak.isActive ? 'active' : 'inactive'}`}>
+                  {streak.days}
+                </div>
+                <div className="streak-unit">
+                  {streak.days === 1 ? 'dia' : 'dias'}
+                </div>
+              </div>
+              {streak.isActive && streak.days > 0 && (
+                <div className="streak-status">Streak ativo! 🔥</div>
+              )}
+              {!streak.isActive && streak.days === 0 && (
+                <div className="streak-status">Comece seu streak hoje!</div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="dashboard-grid">
         {/* Gráfico Circular Geral */}
         <div className="stats-card main-stats">
@@ -232,57 +283,6 @@ function Dashboard({ questions }) {
               ))}
             </div>
           )}
-        </div>
-      </div>
-
-      {/* Seção de Tempo de Estudo */}
-      <div className="study-time-section">
-        <div className="study-time-card">
-          {/* Lado Esquerdo - Horas Totais */}
-          <div className="study-time-left">
-            <div className="study-time-icon">⏰</div>
-            <div className="study-time-content">
-              <h3>Total de Horas Estudadas</h3>
-              <div className="study-time-display">
-                <div className="study-time-main">
-                  <span className="study-time-value">{studyTime.hours}</span>
-                  <span className="study-time-unit">horas</span>
-                </div>
-                <div className="study-time-details">
-                  <span>{studyTime.minutes} minutos</span>
-                  {studyTime.hours === 0 && <span>{studyTime.seconds} segundos</span>}
-                </div>
-              </div>
-              <div className="study-time-total">
-                Total: {studyTime.formatted}
-              </div>
-            </div>
-          </div>
-
-          {/* Divisor */}
-          <div className="card-divider"></div>
-
-          {/* Lado Direito - Ofensiva */}
-          <div className="study-time-right">
-            <div className="streak-icon">🔥</div>
-            <div className="streak-content">
-              <h3>Dias Consecutivos</h3>
-              <div className="streak-display">
-                <div className={`streak-value ${streak.isActive ? 'active' : 'inactive'}`}>
-                  {streak.days}
-                </div>
-                <div className="streak-unit">
-                  {streak.days === 1 ? 'dia' : 'dias'}
-                </div>
-              </div>
-              {streak.isActive && streak.days > 0 && (
-                <div className="streak-status">Streak ativo! 🔥</div>
-              )}
-              {!streak.isActive && streak.days === 0 && (
-                <div className="streak-status">Comece seu streak hoje!</div>
-              )}
-            </div>
-          </div>
         </div>
       </div>
 

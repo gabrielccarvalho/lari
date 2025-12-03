@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import './StatsSidebar.css';
 
-function StatsSidebar({ questions, onStartExam, onFilterBySubject }) {
+function StatsSidebar({ questions, onStartExam, onFilterBySubject, onStartFlashcards }) {
   const [isOpen, setIsOpen] = useState(true);
 
   // Questões nunca acertadas
@@ -130,13 +130,22 @@ function StatsSidebar({ questions, onStartExam, onFilterBySubject }) {
               <div className="count-display">
                 <span className="count-number">{neverCorrectQuestions.length}</span>
               </div>
-              <button 
-                className="action-btn test-btn"
-                onClick={handleStartNeverCorrectTest}
-                disabled={neverCorrectQuestions.length === 0}
-              >
-                Fazer Teste
-              </button>
+              <div className="action-buttons-group">
+                <button 
+                  className="action-btn test-btn"
+                  onClick={handleStartNeverCorrectTest}
+                  disabled={neverCorrectQuestions.length === 0}
+                >
+                  Fazer Teste
+                </button>
+                <button 
+                  className="action-btn flashcard-btn"
+                  onClick={() => onStartFlashcards && onStartFlashcards(neverCorrectQuestions)}
+                  disabled={neverCorrectQuestions.length === 0}
+                >
+                  🎴 Flashcards
+                </button>
+              </div>
             </div>
           </div>
 

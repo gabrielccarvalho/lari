@@ -27,6 +27,14 @@
   margin-bottom: 0;
 }
 
+.file-section-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #374151;
+  font-size: 0.95rem;
+}
+
 .file-input-wrapper {
   margin: 1.5rem 0;
 }
@@ -36,7 +44,9 @@
 }
 
 .file-label {
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   padding: 1rem 2rem;
   background: #f3f4f6;
   border: 2px dashed #9ca3af;
@@ -50,6 +60,37 @@
 .file-label:hover {
   background: #e5e7eb;
   border-color: #6b7280;
+}
+
+.file-type-badge {
+  background: #667eea;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-left: auto;
+}
+
+.progress-container {
+  background: #f9fafb;
+  padding: 1.5rem;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.progress-bar-wrapper {
+  width: 100%;
+  background: #e5e7eb;
+  border-radius: 12px;
+  overflow: hidden;
+  height: 24px;
+  position: relative;
+}
+
+.progress-bar {
+  height: 100%;
+  transition: width 0.3s ease;
 }
 
 .upload-actions {

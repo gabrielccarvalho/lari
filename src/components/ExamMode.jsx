@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './ExamMode.css';
 
 function ExamMode({ questions, onBack, onSetDifficulty, onUpdateStats }) {
@@ -7,6 +7,7 @@ function ExamMode({ questions, onBack, onSetDifficulty, onUpdateStats }) {
   const [eliminatedOptions, setEliminatedOptions] = useState({});
   const [showResults, setShowResults] = useState(false);
   const [showAnswersInResults, setShowAnswersInResults] = useState({});
+  const [expandedQuestionIndex, setExpandedQuestionIndex] = useState(null);
   
   // Estados para cronômetro
   const [totalTime, setTotalTime] = useState(0); // em segundos
@@ -137,16 +138,36 @@ function ExamMode({ questions, onBack, onSetDifficulty, onUpdateStats }) {
     if (onUpdateStats) {
       questions.forEach((question, idx) => {
         const userAnswer = answers[idx];
-        if (userAnswer !== undefined && question.answer) {
+        if (userAnswer !== undefined) {
+          // Usar correctAnswer ao invés de answer
+          const correctAnswer = question.correctAnswer || question.answer;
+          if (!correctAnswer) {
+            console.warn(`Questão ${idx + 1} (ID: ${question.id}) não tem resposta correta definida`);
+            return;
+          }
+          
           const selectedLetter = String.fromCharCode(65 + userAnswer);
-          const selectedText = question.options[userAnswer];
+          const selectedText = question.options && question.options[userAnswer] ? question.options[userAnswer] : '';
+          
+          // Normalizar a resposta correta
+          const normalizedCorrect = String(correctAnswer).trim().toUpperCase();
+          const normalizedSelected = selectedLetter.toUpperCase();
           
           const isCorrect = 
-            question.answer === selectedLetter ||
-            question.answer === selectedLetter.toLowerCase() ||
-            question.answer === selectedText ||
-            question.answer === `${selectedLetter})` ||
-            question.answer === `${selectedLetter.toLowerCase()})`;
+            normalizedCorrect === normalizedSelected ||
+            normalizedCorrect === selectedLetter ||
+            normalizedCorrect === selectedLetter.toLowerCase() ||
+            normalizedCorrect === selectedText ||
+            normalizedCorrect === `${selectedLetter})` ||
+            normalizedCorrect === `${selectedLetter.toLowerCase()})` ||
+            (normalizedCorrect.length === 1 && normalizedCorrect.charCodeAt(0) - 65 === userAnswer);
+          
+          console.log(`Atualizando estatísticas - Questão ${idx + 1}:`, {
+            id: question.id,
+            userAnswer: selectedLetter,
+            correctAnswer: normalizedCorrect,
+            isCorrect
+          });
           
           onUpdateStats(question.id, isCorrect);
         }
@@ -160,14 +181,8 @@ function ExamMode({ questions, onBack, onSetDifficulty, onUpdateStats }) {
       clearInterval(questionIntervalRef.current);
     }
     
-    // Salvar tempo total de estudo no localStorage
-    const savedTime = localStorage.getItem('totalStudyTime');
-    const currentTotal = savedTime ? parseInt(savedTime) : 0;
-    const newTotal = currentTotal + totalTime;
-    localStorage.setItem('totalStudyTime', newTotal.toString());
-    
-    // Atualizar streak de dias consecutivos
-    updateStudyStreak();
+    // Atualizar tempo de estudo e streak via API
+    updateStudyStats(totalTime);
     
     setShowResults(true);
   };
@@ -186,55 +201,109 @@ function ExamMode({ questions, onBack, onSetDifficulty, onUpdateStats }) {
     }
   };
 
-  // Atualizar streak de dias consecutivos
-  const updateStudyStreak = () => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayStr = today.toISOString().split('T')[0];
-    
-    const lastStudyDate = localStorage.getItem('lastStudyDate');
-    const currentStreak = localStorage.getItem('studyStreak');
-    let streak = currentStreak ? parseInt(currentStreak) : 0;
-    
-    if (!lastStudyDate) {
-      // Primeira vez estudando
-      streak = 1;
-    } else {
-      const lastDate = new Date(lastStudyDate);
-      lastDate.setHours(0, 0, 0, 0);
-      const daysDiff = Math.floor((today - lastDate) / (1000 * 60 * 60 * 24));
+  // Atualizar estatísticas de estudo (tempo e streak) via API
+  const updateStudyStats = async (timeSpent) => {
+    try {
+      const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
       
-      if (daysDiff === 0) {
-        // Estudou hoje - mantém o streak
-        // Não incrementa se já estudou hoje
-      } else if (daysDiff === 1) {
-        // Estudou ontem - incrementa o streak
-        streak += 1;
-      } else {
-        // Passou mais de 1 dia - reseta o streak
-        streak = 1;
+      // Buscar estatísticas atuais
+      const response = await fetch(`${API_BASE_URL}/api/study-stats`);
+      let currentStats = null;
+      
+      if (response.ok) {
+        currentStats = await response.json();
       }
+      
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const todayStr = today.toISOString().split('T')[0];
+      
+      // Calcular novo tempo total
+      const currentTotalTime = currentStats?.totalStudyTime || 0;
+      const newTotalTime = currentTotalTime + timeSpent;
+      
+      // Calcular streak
+      let streak = currentStats?.streak || 0;
+      const lastStudyDate = currentStats?.lastStudyDate;
+      
+      // Se já estudou hoje, não atualiza o streak novamente
+      if (lastStudyDate === todayStr) {
+        // Apenas atualiza o tempo
+        await fetch(`${API_BASE_URL}/api/study-stats`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            totalStudyTime: newTotalTime,
+            streak: streak,
+            lastStudyDate: todayStr
+          }),
+        });
+        return;
+      }
+      
+      if (!lastStudyDate) {
+        // Primeira vez estudando
+        streak = 1;
+      } else {
+        const lastDate = new Date(lastStudyDate);
+        lastDate.setHours(0, 0, 0, 0);
+        const daysDiff = Math.floor((today - lastDate) / (1000 * 60 * 60 * 24));
+        
+        if (daysDiff === 1) {
+          // Estudou ontem - incrementa o streak
+          streak += 1;
+        } else if (daysDiff > 1) {
+          // Passou mais de 1 dia - reseta o streak
+          streak = 1;
+        }
+      }
+      
+      // Atualizar estatísticas
+      await fetch(`${API_BASE_URL}/api/study-stats`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          totalStudyTime: newTotalTime,
+          streak: streak,
+          lastStudyDate: todayStr
+        }),
+      });
+      
+      console.log('✅ Estatísticas de estudo atualizadas:', {
+        totalTime: newTotalTime,
+        streak,
+        lastStudyDate: todayStr
+      });
+    } catch (error) {
+      console.error('❌ Erro ao atualizar estatísticas de estudo:', error);
     }
-    
-    localStorage.setItem('lastStudyDate', todayStr);
-    localStorage.setItem('studyStreak', streak.toString());
   };
 
   const calculateResults = () => {
     let correct = 0;
     const results = questions.map((question, idx) => {
       const userAnswer = answers[idx];
-      if (userAnswer === undefined || !question.answer) return null;
+      if (userAnswer === undefined) return null;
+
+      const correctAnswer = question.correctAnswer || question.answer;
+      if (!correctAnswer) return null;
 
       const selectedLetter = String.fromCharCode(65 + userAnswer);
       const selectedText = question.options[userAnswer];
       
+      // Normalizar a resposta correta
+      const normalizedCorrect = String(correctAnswer).trim().toUpperCase();
+      const normalizedSelected = selectedLetter.toUpperCase();
+      
       const isCorrect = 
-        question.answer === selectedLetter ||
-        question.answer === selectedLetter.toLowerCase() ||
-        question.answer === selectedText ||
-        question.answer === `${selectedLetter})` ||
-        question.answer === `${selectedLetter.toLowerCase()})`;
+        normalizedCorrect === normalizedSelected ||
+        normalizedCorrect === selectedLetter ||
+        normalizedCorrect === selectedLetter.toLowerCase() ||
+        normalizedCorrect === selectedText ||
+        normalizedCorrect === `${selectedLetter})` ||
+        normalizedCorrect === `${selectedLetter.toLowerCase()})` ||
+        normalizedCorrect === `${normalizedSelected})` ||
+        (normalizedCorrect.length === 1 && normalizedCorrect.charCodeAt(0) - 65 === userAnswer);
 
       if (isCorrect) correct++;
       return { 
@@ -288,35 +357,97 @@ function ExamMode({ questions, onBack, onSetDifficulty, onUpdateStats }) {
             <h4>Detalhes por Questão</h4>
             {results.map((result, idx) => {
               if (!result) return null;
+              const isExpanded = expandedQuestionIndex === idx;
+              const correctAnswer = result.question.correctAnswer || result.question.answer;
+              
               return (
-                <div key={idx} className={`result-item ${result.isCorrect ? 'correct' : 'incorrect'}`}>
+                <div 
+                  key={idx} 
+                  className={`result-item ${result.isCorrect ? 'correct' : 'incorrect'} ${isExpanded ? 'expanded' : ''}`}
+                  onMouseEnter={() => setExpandedQuestionIndex(idx)}
+                  onMouseLeave={() => setExpandedQuestionIndex(null)}
+                >
                   <div className="result-number">
                     {result.isCorrect ? '✓' : '✗'} Questão {idx + 1}
                   </div>
                   <div className="result-info">
-                    <p className="question-preview">{result.question.text.substring(0, 100)}...</p>
-                    <div className="result-answer">
-                      <div className="answer-row">
-                        <span>Sua resposta: <strong>{String.fromCharCode(65 + result.userAnswer)}</strong></span>
-                        <span className="question-time">⏱️ {formatTime(result.timeSpent)}</span>
-                      </div>
-                      {!result.isCorrect && result.question.answer && (
-                        <div className="answer-toggle-section">
-                          <button
-                            className="toggle-answer-btn"
-                            onClick={() => setShowAnswersInResults(prev => ({
-                              ...prev,
-                              [idx]: !prev[idx]
-                            }))}
-                          >
-                            {showAnswersInResults[idx] ? '👁️ Ocultar Resposta Correta' : '👁️‍🗨️ Mostrar Resposta Correta'}
-                          </button>
-                          {showAnswersInResults[idx] && (
-                            <span className="correct-answer">Correta: <strong>{result.question.answer}</strong></span>
+                    {!isExpanded ? (
+                      <>
+                        <p className="question-preview">{result.question.text.substring(0, 100)}...</p>
+                        <div className="result-answer">
+                          <div className="answer-row">
+                            <span>Sua resposta: <strong>{String.fromCharCode(65 + result.userAnswer)}</strong></span>
+                            <span className="question-time">⏱️ {formatTime(result.timeSpent)}</span>
+                          </div>
+                          {!result.isCorrect && correctAnswer && (
+                            <div className="answer-toggle-section">
+                              <button
+                                className="toggle-answer-btn"
+                                onClick={() => setShowAnswersInResults(prev => ({
+                                  ...prev,
+                                  [idx]: !prev[idx]
+                                }))}
+                              >
+                                {showAnswersInResults[idx] ? '👁️ Ocultar Resposta Correta' : '👁️‍🗨️ Mostrar Resposta Correta'}
+                              </button>
+                              {showAnswersInResults[idx] && (
+                                <span className="correct-answer">Correta: <strong>{correctAnswer}</strong></span>
+                              )}
+                            </div>
                           )}
                         </div>
-                      )}
-                    </div>
+                      </>
+                    ) : (
+                      <div className="expanded-question-content">
+                        <div className="expanded-question-text">
+                          <h5>Questão {idx + 1}</h5>
+                          <p>{result.question.text}</p>
+                        </div>
+                        {result.question.options && result.question.options.length > 0 && (
+                          <div className="expanded-options">
+                            <h6>Alternativas:</h6>
+                            <div className="expanded-options-list">
+                              {result.question.options.map((option, optIdx) => {
+                                const optionLetter = String.fromCharCode(65 + optIdx);
+                                const isUserAnswer = optIdx === result.userAnswer;
+                                const isCorrectOption = correctAnswer && (
+                                  correctAnswer.toUpperCase() === optionLetter ||
+                                  correctAnswer.toUpperCase() === optionLetter.toUpperCase()
+                                );
+                                
+                                return (
+                                  <div 
+                                    key={optIdx} 
+                                    className={`expanded-option ${isUserAnswer ? 'user-answer' : ''} ${isCorrectOption ? 'correct-option' : ''}`}
+                                  >
+                                    <span className="expanded-option-letter">{optionLetter}</span>
+                                    <span className="expanded-option-text">{option}</span>
+                                    {isUserAnswer && <span className="option-badge user-badge">Sua resposta</span>}
+                                    {isCorrectOption && <span className="option-badge correct-badge">Correta</span>}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                        <div className="expanded-answer-info">
+                          <div className="answer-row">
+                            <span>Sua resposta: <strong>{String.fromCharCode(65 + result.userAnswer)}</strong></span>
+                            <span className="question-time">⏱️ {formatTime(result.timeSpent)}</span>
+                          </div>
+                          {correctAnswer && (
+                            <div className="correct-answer-display">
+                              Resposta correta: <strong>{correctAnswer}</strong>
+                            </div>
+                          )}
+                          {result.question.explanation && (
+                            <div className="question-explanation">
+                              <strong>Explicação:</strong> {result.question.explanation}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               );

@@ -29,10 +29,11 @@
 }
 
 .badge {
-  padding: 0.25rem 0.75rem;
-  border-radius: 12px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.3px;
 }
 
 .badge.subject {
@@ -153,20 +154,23 @@
   background: transparent;
   border: none;
   color: #ef4444;
-  font-size: 1.5rem;
+  font-size: 1rem;
   cursor: pointer;
   padding: 0;
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 4px;
-  transition: background 0.2s;
+  transition: all 0.2s;
+  opacity: 0.4;
 }
 
 .delete-btn:hover {
   background: #fee2e2;
+  opacity: 1;
+  font-size: 1.1rem;
 }
 
 .question-content {
@@ -196,6 +200,46 @@
 .solve-question-btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+/* Container para questões sem alternativas */
+.no-options-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+/* Botão de editar questão sem alternativas */
+.edit-question-btn {
+  background: #f59e0b !important;
+  color: white !important;
+  border: none !important;
+  padding: 0.5rem 1rem !important;
+  border-radius: 6px !important;
+  font-size: 0.85rem !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+}
+
+.edit-question-btn:hover {
+  background: #d97706 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3) !important;
+}
+
+.edit-question-btn:active {
+  transform: translateY(0) !important;
+}
+
+.no-options-message {
+  flex: 1;
 }
 
 .question-options {

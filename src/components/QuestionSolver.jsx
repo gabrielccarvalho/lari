@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import './QuestionSolver.css';
 
 function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNextQuestion }) {
@@ -10,6 +10,22 @@ function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNe
   const [hasDifficulty, setHasDifficulty] = useState(question.difficulty ? true : false);
   const [showExplanation, setShowExplanation] = useState(false);
   const [startTime, setStartTime] = useState(Date.now());
+
+  // Fechar menu ao clicar fora
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showDifficultyMenu && !event.target.closest('.difficulty-selector')) {
+        setShowDifficultyMenu(false);
+      }
+    };
+
+    if (showDifficultyMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => {
+        document.removeEventListener('mousedown', handleClickOutside);
+      };
+    }
+  }, [showDifficultyMenu]);
 
   // Atualizar estado quando a questão mudar
   useEffect(() => {
@@ -23,23 +39,58 @@ function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNe
     setStartTime(Date.now());
   }, [question.id]);
 
+  // Debug: logar quando showDifficultyMenu mudar
+  useEffect(() => {
+    console.log('showDifficultyMenu mudou para:', showDifficultyMenu);
+  }, [showDifficultyMenu]);
+
   const handleConfirm = () => {
     if (selectedOption === null) {
-      alert('Selecione uma alternativa antes de confirmar!');
+      alert('Selecione uma alternativa antes de enviar!');
       return;
     }
 
     // Verifica se a resposta está correta
-    // A resposta pode ser a letra (A, B, C) ou o texto da alternativa
-    const selectedLetter = String.fromCharCode(65 + selectedOption);
-    const selectedText = question.options[selectedOption];
+    const selectedLetter = String.fromCharCode(65 + selectedOption); // A, B, C, D, E
     
-    const correct = 
-      question.answer === selectedLetter ||
-      question.answer === selectedLetter.toLowerCase() ||
-      question.answer === selectedText ||
-      question.answer === `${selectedLetter})` ||
-      question.answer === `${selectedLetter.toLowerCase()})`;
+    // Usar correctAnswer (do Prisma) ou answer (compatibilidade com dados antigos)
+    const correctAnswer = question.correctAnswer || question.answer;
+    
+    if (!correctAnswer) {
+      console.error('Questão não tem resposta correta definida:', question);
+      alert('Erro: Esta questão não tem resposta correta definida.');
+      return;
+    }
+    
+    // Normalizar a resposta correta (remover espaços, converter para maiúscula, remover parênteses)
+    let normalizedCorrect = String(correctAnswer).trim().toUpperCase().replace(/[()]/g, '');
+    const normalizedSelected = selectedLetter.toUpperCase();
+    
+    // Verificar se está correto
+    // A resposta pode estar como "A", "A)", "(A)", ou o índice numérico
+    let correct = false;
+    
+    if (normalizedCorrect === normalizedSelected) {
+      // Comparação direta: "A" === "A"
+      correct = true;
+    } else if (normalizedCorrect.length === 1 && normalizedCorrect.charCodeAt(0) >= 65 && normalizedCorrect.charCodeAt(0) <= 69) {
+      // Se é uma letra válida (A-E), verificar se corresponde ao índice
+      const correctIndex = normalizedCorrect.charCodeAt(0) - 65;
+      correct = correctIndex === selectedOption;
+    } else if (!isNaN(normalizedCorrect)) {
+      // Se é um número, verificar se corresponde ao índice
+      const correctIndex = parseInt(normalizedCorrect);
+      correct = correctIndex === selectedOption;
+    }
+
+    console.log('Verificação de resposta:', {
+      selectedOption,
+      selectedLetter,
+      correctAnswer,
+      normalizedCorrect,
+      normalizedSelected,
+      correct
+    });
 
     setIsCorrect(correct);
     setShowResult(true);
@@ -72,6 +123,11 @@ function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNe
     const currentStreak = localStorage.getItem('studyStreak');
     let streak = currentStreak ? parseInt(currentStreak) : 0;
     
+    // Se já estudou hoje, não atualiza o streak novamente
+    if (lastStudyDate === todayStr) {
+      return; // Já foi atualizado hoje, não precisa atualizar novamente
+    }
+    
     if (!lastStudyDate) {
       // Primeira vez estudando
       streak = 1;
@@ -80,18 +136,19 @@ function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNe
       lastDate.setHours(0, 0, 0, 0);
       const daysDiff = Math.floor((today - lastDate) / (1000 * 60 * 60 * 24));
       
-      if (daysDiff === 0) {
-        // Estudou hoje - mantém o streak
-        // Não incrementa se já estudou hoje
-      } else if (daysDiff === 1) {
+      if (daysDiff === 1) {
         // Estudou ontem - incrementa o streak
         streak += 1;
-      } else {
+      } else if (daysDiff > 1) {
         // Passou mais de 1 dia - reseta o streak
         streak = 1;
+      } else {
+        // Mesmo dia (não deveria acontecer devido ao return acima, mas por segurança)
+        return;
       }
     }
     
+    // Só atualiza se for um novo dia
     localStorage.setItem('lastStudyDate', todayStr);
     localStorage.setItem('studyStreak', streak.toString());
   };
@@ -118,11 +175,16 @@ function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNe
   };
 
   const handleSetDifficulty = (difficulty) => {
+    console.log('handleSetDifficulty chamado:', difficulty, question.id);
     if (onSetDifficulty) {
+      console.log('Chamando onSetDifficulty');
       onSetDifficulty(question.id, difficulty);
+      // Atualizar o estado local imediatamente
+      setHasDifficulty(true);
+      setShowDifficultyMenu(false);
+    } else {
+      console.log('onSetDifficulty não está definido');
     }
-    setHasDifficulty(true);
-    setShowDifficultyMenu(false);
   };
 
   const handleNext = () => {
@@ -144,6 +206,13 @@ function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNe
           <span className="badge year">{question.year}</span>
           {question.source && (
             <span className="badge source">{question.source}</span>
+          )}
+          {question.difficulty && (
+            <span className={`badge difficulty difficulty-${question.difficulty}`}>
+              {question.difficulty === 'easy' ? '🟢 Fácil' : 
+               question.difficulty === 'medium' ? '🟡 Média' : 
+               question.difficulty === 'hard' ? '🔴 Difícil' : question.difficulty}
+            </span>
           )}
         </div>
       </div>
@@ -171,7 +240,11 @@ function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNe
                         : ''
                       : ''
                   }`}
-                  onClick={() => !showResult && !eliminatedOptions.includes(idx) && setSelectedOption(idx)}
+                  onClick={() => {
+                    if (!showResult && !eliminatedOptions.includes(idx)) {
+                      setSelectedOption(idx);
+                    }
+                  }}
                   disabled={showResult}
                 >
                   <span className="option-letter">{String.fromCharCode(65 + idx)}</span>
@@ -200,112 +273,110 @@ function QuestionSolver({ question, onBack, onSetDifficulty, onUpdateStats, onNe
           </div>
         )}
 
-        {!showResult && question.options && question.options.length > 0 && (
-          <button className="confirm-btn" onClick={handleConfirm}>
-            Confirmar Resposta
-          </button>
-        )}
+        {/* Botão Enviar Resposta - aparece quando uma alternativa é selecionada */}
+        {(() => {
+          const hasOptions = question?.options && question.options.length > 0;
+          const hasSelection = selectedOption !== null;
+          const shouldShow = !showResult && hasOptions && hasSelection;
+          
+          // Debug temporário
+          if (hasOptions) {
+            console.log('Debug botão:', {
+              showResult,
+              hasOptions,
+              hasSelection,
+              selectedOption,
+              shouldShow
+            });
+          }
+          
+          return shouldShow ? (
+            <div className="submit-section">
+              <button className="confirm-btn" onClick={handleConfirm}>
+                Enviar Resposta
+              </button>
+            </div>
+          ) : null;
+        })()}
 
         {showResult && (
           <div className={`result-box ${isCorrect ? 'correct' : 'incorrect'}`}>
             <div className="result-icon">
               {isCorrect ? '✓' : '✗'}
             </div>
-            <h3>{isCorrect ? 'Parabéns! Você acertou!' : 'Ops! Você errou!'}</h3>
-            {question.answer && (
-              <p className="correct-answer">
-                Resposta correta: <strong>{question.answer}</strong>
-              </p>
+            <h3>{isCorrect ? '✅ Parabéns! Você acertou!' : '❌ Ops! Você errou!'}</h3>
+            {!isCorrect && (question.correctAnswer || question.answer) && (
+              <div className="correct-answer-box">
+                <p className="correct-answer-label">Resposta correta:</p>
+                <p className="correct-answer-value">
+                  <strong>{question.correctAnswer || question.answer}</strong>
+                </p>
+              </div>
             )}
 
-            {!isCorrect && (
+            {!isCorrect && question.explanation && (
               <div className="explanation-section">
-                <button 
-                  className="explain-btn"
-                  onClick={() => setShowExplanation(!showExplanation)}
-                >
-                  {showExplanation ? '👁️ Ocultar Explicação' : '💡 Explicar Erro'}
-                </button>
-                
-                {showExplanation && (
-                  <div className="explanation-box">
-                    {question.explanation ? (
-                      <div className="explanation-content">
-                        <h4>Explicação:</h4>
-                        <p>{question.explanation}</p>
-                      </div>
-                    ) : (
-                      <div className="no-explanation">
-                        <p>📝 Esta questão ainda não possui explicação cadastrada.</p>
-                        <p>Você pode adicionar uma explicação ao editar a questão na lista principal.</p>
-                      </div>
-                    )}
+                <div className="explanation-box">
+                  <div className="explanation-content">
+                    <h4>Explicação:</h4>
+                    <p>{question.explanation}</p>
                   </div>
-                )}
+                </div>
               </div>
             )}
             
             <div className="result-actions">
-              <button className="retry-btn" onClick={handleReset}>
-                Tentar Novamente
-              </button>
-              
-              <div className="result-actions-right">
               {!hasDifficulty && (
                 <div className="difficulty-selector">
                   <button
                     className="rate-btn"
                     onClick={(e) => {
+                      e.preventDefault();
                       e.stopPropagation();
                       setShowDifficultyMenu(!showDifficultyMenu);
                     }}
+                    type="button"
                   >
-                    Avaliar Dificuldade
+                    Avaliar Dificuldade {showDifficultyMenu ? '▼' : '▶'}
                   </button>
                   {showDifficultyMenu && (
-                    <>
-                      <div 
-                        className="menu-overlay"
-                        onClick={() => setShowDifficultyMenu(false)}
-                      />
-                      <div className="difficulty-menu">
-                        <button
-                          className="difficulty-option easy"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSetDifficulty('Fácil');
-                          }}
-                        >
-                          😊 Fácil
-                        </button>
-                        <button
-                          className="difficulty-option medium"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSetDifficulty('Médio');
-                          }}
-                        >
-                          😐 Médio
-                        </button>
-                        <button
-                          className="difficulty-option hard"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleSetDifficulty('Difícil');
-                          }}
-                        >
-                          😰 Difícil
-                        </button>
-                      </div>
-                    </>
+                    <div 
+                      className="difficulty-menu"
+                      style={{ 
+                        display: 'flex',
+                        visibility: 'visible',
+                        opacity: 1
+                      }}
+                    >
+                      <button
+                        className="difficulty-option easy"
+                        onClick={() => handleSetDifficulty('easy')}
+                        type="button"
+                      >
+                        😊 Fácil
+                      </button>
+                      <button
+                        className="difficulty-option medium"
+                        onClick={() => handleSetDifficulty('medium')}
+                        type="button"
+                      >
+                        😐 Médio
+                      </button>
+                      <button
+                        className="difficulty-option hard"
+                        onClick={() => handleSetDifficulty('hard')}
+                        type="button"
+                      >
+                        😰 Difícil
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
               
-                <button className="next-btn" onClick={handleNext}>
-                  Próxima Questão →
-                </button>
-              </div>
+              <button className="next-btn" onClick={handleNext}>
+                Próxima Questão →
+              </button>
             </div>
           </div>
         )}
