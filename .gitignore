@@ -30,3 +30,16 @@ dist-ssr
 
 # Prisma
 prisma/migrations
+
+# Turborepo
+.turbo
+.turbo/cache
+
+# Build outputs
+dist/
+build/
+.next/
+.vite/
+
+# Environment
+.env*.local

@@ -1,0 +1,71 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Question {
+  id                 String   @id @default(cuid())
+  text               String   @db.Text // TEXT para textos longos
+  options            String[] // Array de strings para as alternativas (pode ser vazio)
+  correctAnswer      String? // Letra da resposta correta (A, B, C, D, E) - opcional
+  explanation        String?  @db.Text
+  subject            String?
+  year               Int?
+  source             String? // Fonte da prova (ex: "ENEM 2023")
+  difficulty         String? // "easy", "medium", "hard"
+  attempts           Int      @default(0)
+  correct            Int      @default(0)
+  lastAttemptCorrect Boolean?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([subject])
+  @@index([year])
+  @@index([difficulty])
+}
+
+model Flashcard {
+  id             String    @id @default(cuid())
+  front          String    @db.Text
+  back           String    @db.Text
+  category       String?
+  difficulty     String? // "easy", "medium", "hard", null
+  eFactor        Float     @default(2.5)
+  repetition     Int       @default(0)
+  interval       Int       @default(0)
+  nextReviewDate DateTime?
+  lastReviewed   DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([nextReviewDate])
+  @@index([category])
+}
+
+model FlashcardActivity {
+  id        String   @id @default(cuid())
+  date      DateTime @unique @db.Date
+  count     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([date])
+}
+
+model StudyStats {
+  id             String    @id @default(cuid())
+  totalStudyTime Float     @default(0) // Em horas
+  lastStudyDate  DateTime?
+  studyStreak    Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([id])
+}

@@ -1,0 +1,126 @@
+.filters {
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  margin-bottom: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.filters-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.filters h2 {
+  font-size: 1.5rem;
+  color: #333;
+}
+
+.clear-filters {
+  background: #ef4444;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: background 0.2s;
+}
+
+.clear-filters:hover {
+  background: #dc2626;
+}
+
+.filter-group {
+  margin-bottom: 1.5rem;
+}
+
+.filter-group:last-child {
+  margin-bottom: 0;
+}
+
+.filter-group h3 {
+  font-size: 1rem;
+  color: #666;
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chip {
+  background: #f3f4f6;
+  border: 2px solid #e5e7eb;
+  color: #4b5563;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+}
+
+.chip:hover {
+  border-color: #4f46e5;
+  background: #eef2ff;
+}
+
+.chip.active {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: white;
+}
+
+.chip.difficulty-fácil:hover {
+  border-color: #10b981;
+  background: #d1fae5;
+}
+
+.chip.difficulty-fácil.active {
+  background: #10b981;
+  border-color: #10b981;
+}
+
+.chip.difficulty-médio:hover {
+  border-color: #f59e0b;
+  background: #fef3c7;
+}
+
+.chip.difficulty-médio.active {
+  background: #f59e0b;
+  border-color: #f59e0b;
+}
+
+.chip.difficulty-difícil:hover {
+  border-color: #ef4444;
+  background: #fee2e2;
+}
+
+.chip.difficulty-difícil.active {
+  background: #ef4444;
+  border-color: #ef4444;
+}
+
+.chip.wrong-questions {
+  background: #fee2e2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.chip.wrong-questions:hover {
+  border-color: #ef4444;
+  background: #fee2e2;
+}
+
+.chip.wrong-questions.active {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: white;
+}
+
