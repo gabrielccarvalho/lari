@@ -1,3 +1,5 @@
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import './Dashboard.css';
 
 function Dashboard({ questions }) {
@@ -150,13 +152,13 @@ function Dashboard({ questions }) {
           {/* Divisor */}
           <div className="card-divider"></div>
 
-          {/* Lado Direito - Ofensiva */}
+          {/* Lado Direito - Streak */}
           <div className="study-time-right">
             <div className="streak-icon">🔥</div>
             <div className="streak-content">
               <h3>Dias Consecutivos</h3>
               <div className="streak-display">
-                <div className={`streak-value ${streak.isActive ? 'active' : 'inactive'}`}>
+                <div className={cn("streak-value", streak.isActive ? 'active' : 'inactive')}>
                   {streak.days}
                 </div>
                 <div className="streak-unit">
@@ -176,149 +178,160 @@ function Dashboard({ questions }) {
 
       <div className="dashboard-grid">
         {/* Gráfico Circular Geral */}
-        <div className="stats-card main-stats">
-          <h3>Desempenho Geral</h3>
-          
-          <div className="circular-chart">
-            <svg viewBox="0 0 200 200">
-              {/* Círculo de fundo */}
-              <circle
-                cx="100"
-                cy="100"
-                r="80"
-                fill="none"
-                stroke="#fee2e2"
-                strokeWidth="20"
-              />
-              {/* Círculo de progresso */}
-              <circle
-                cx="100"
-                cy="100"
-                r="80"
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="20"
-                strokeDasharray={`${correctAngle * 1.396} ${360 * 1.396}`}
-                strokeDashoffset="0"
-                transform="rotate(-90 100 100)"
-                strokeLinecap="round"
-              />
-              {/* Texto no centro */}
-              <text
-                x="100"
-                y="95"
-                textAnchor="middle"
-                fontSize="32"
-                fontWeight="700"
-                fill="#4f46e5"
-              >
-                {generalStats.percentage}%
-              </text>
-              <text
-                x="100"
-                y="115"
-                textAnchor="middle"
-                fontSize="14"
-                fill="#6b7280"
-              >
-                de acerto
-              </text>
-            </svg>
-          </div>
+        <Card className="stats-card main-stats">
+          <CardHeader>
+            <CardTitle className="text-center">Desempenho Geral</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="circular-chart">
+              <svg viewBox="0 0 200 200">
+                {/* Círculo de fundo */}
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="80"
+                  fill="none"
+                  stroke="#fee2e2"
+                  strokeWidth="20"
+                />
+                {/* Círculo de progresso */}
+                <circle
+                  cx="100"
+                  cy="100"
+                  r="80"
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="20"
+                  strokeDasharray={`${correctAngle * 1.396} ${360 * 1.396}`}
+                  strokeDashoffset="0"
+                  transform="rotate(-90 100 100)"
+                  strokeLinecap="round"
+                />
+                {/* Texto no centro */}
+                <text
+                  x="100"
+                  y="95"
+                  textAnchor="middle"
+                  fontSize="32"
+                  fontWeight="700"
+                  fill="#4f46e5"
+                >
+                  {generalStats.percentage}%
+                </text>
+                <text
+                  x="100"
+                  y="115"
+                  textAnchor="middle"
+                  fontSize="14"
+                  fill="#6b7280"
+                >
+                  de acerto
+                </text>
+              </svg>
+            </div>
 
-          <div className="stats-summary">
-            <div className="stat-item correct">
-              <span className="stat-icon">✓</span>
-              <div>
-                <div className="stat-value">{generalStats.correct}</div>
-                <div className="stat-label">Acertos</div>
+            <div className="stats-summary">
+              <div className="stat-item correct">
+                <span className="stat-icon">✓</span>
+                <div>
+                  <div className="stat-value">{generalStats.correct}</div>
+                  <div className="stat-label">Acertos</div>
+                </div>
+              </div>
+              <div className="stat-item incorrect">
+                <span className="stat-icon">✗</span>
+                <div>
+                  <div className="stat-value">{generalStats.incorrect}</div>
+                  <div className="stat-label">Erros</div>
+                </div>
+              </div>
+              <div className="stat-item total">
+                <span className="stat-icon">📝</span>
+                <div>
+                  <div className="stat-value">{generalStats.total}</div>
+                  <div className="stat-label">Total</div>
+                </div>
               </div>
             </div>
-            <div className="stat-item incorrect">
-              <span className="stat-icon">✗</span>
-              <div>
-                <div className="stat-value">{generalStats.incorrect}</div>
-                <div className="stat-label">Erros</div>
-              </div>
-            </div>
-            <div className="stat-item total">
-              <span className="stat-icon">📝</span>
-              <div>
-                <div className="stat-value">{generalStats.total}</div>
-                <div className="stat-label">Total</div>
-              </div>
-            </div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
 
         {/* Estatísticas por Assunto */}
-        <div className="stats-card subject-stats">
-          <h3>Desempenho por Assunto</h3>
-          
-          {subjectStats.length === 0 ? (
-            <p className="no-data">Nenhum assunto respondido ainda.</p>
-          ) : (
-            <div className="subject-list">
-              {subjectStats.map((stat, idx) => (
-                <div key={idx} className="subject-item">
-                  <div className="subject-header">
-                    <span className="subject-name">{stat.subject}</span>
-                    <span className="subject-percentage">{stat.percentage}%</span>
+        <Card className="stats-card subject-stats">
+          <CardHeader>
+            <CardTitle className="text-center">Desempenho por Assunto</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {subjectStats.length === 0 ? (
+              <p className="no-data">Nenhum assunto respondido ainda.</p>
+            ) : (
+              <div className="subject-list">
+                {subjectStats.map((stat, idx) => (
+                  <div key={idx} className="subject-item">
+                    <div className="subject-header">
+                      <span className="subject-name">{stat.subject}</span>
+                      <span className="subject-percentage">{stat.percentage}%</span>
+                    </div>
+                    <div className="progress-bar-container">
+                      <div 
+                        className="progress-bar-fill"
+                        style={{ 
+                          width: `${stat.percentage}%`,
+                          backgroundColor: stat.percentage >= 70 ? '#10b981' : 
+                                         stat.percentage >= 50 ? '#f59e0b' : '#ef4444'
+                        }}
+                      />
+                    </div>
+                    <div className="subject-details">
+                      <span>{stat.correct} acertos</span>
+                      <span>{stat.attempts} tentativas</span>
+                    </div>
                   </div>
-                  <div className="progress-bar-container">
-                    <div 
-                      className="progress-bar-fill"
-                      style={{ 
-                        width: `${stat.percentage}%`,
-                        backgroundColor: stat.percentage >= 70 ? '#10b981' : 
-                                       stat.percentage >= 50 ? '#f59e0b' : '#ef4444'
-                      }}
-                    />
-                  </div>
-                  <div className="subject-details">
-                    <span>{stat.correct} acertos</span>
-                    <span>{stat.attempts} tentativas</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* Cards de Informações Extras */}
       <div className="info-cards">
-        <div className="info-card">
-          <div className="info-icon">📚</div>
-          <div className="info-content">
-            <div className="info-value">{questions.length}</div>
-            <div className="info-label">Questões no Banco</div>
-          </div>
-        </div>
-        
-        <div className="info-card">
-          <div className="info-icon">✓</div>
-          <div className="info-content">
-            <div className="info-value">
-              {questions.filter(q => q.difficulty).length}
+        <Card className="info-card">
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className="info-icon">📚</div>
+            <div className="info-content">
+              <div className="info-value">{questions.length}</div>
+              <div className="info-label">Questões no Banco</div>
             </div>
-            <div className="info-label">Questões Resolvidas</div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
         
-        <div className="info-card">
-          <div className="info-icon">⏳</div>
-          <div className="info-content">
-            <div className="info-value">
-              {questions.filter(q => !q.difficulty).length}
+        <Card className="info-card">
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className="info-icon">✓</div>
+            <div className="info-content">
+              <div className="info-value">
+                {questions.filter(q => q.difficulty).length}
+              </div>
+              <div className="info-label">Questões Resolvidas</div>
             </div>
-            <div className="info-label">Questões Pendentes</div>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
+        
+        <Card className="info-card">
+          <CardContent className="p-6 flex items-center gap-4">
+            <div className="info-icon">⏳</div>
+            <div className="info-content">
+              <div className="info-value">
+                {questions.filter(q => !q.difficulty).length}
+              </div>
+              <div className="info-label">Questões Pendentes</div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
 }
 
 export default Dashboard;
-

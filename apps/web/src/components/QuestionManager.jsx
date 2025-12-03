@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import './QuestionManager.css';
 
 function QuestionManager({ questions, onUpdate, onDelete, onBack }) {
@@ -75,7 +76,7 @@ function QuestionManager({ questions, onUpdate, onDelete, onBack }) {
       : editingQuestion.subject;
 
     if (!editingQuestion.text || !subjectValue) {
-      alert('Por favor, preencha o texto da questão e o assunto.');
+      toast.error('Por favor, preencha o texto da questão e o assunto.');
       return;
     }
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import * as api from '../utils/api';
 import { initializeSM2Card, migrateToSM2 } from '../utils/sm2Algorithm';
 import './FlashcardManager.css';
@@ -52,7 +53,7 @@ function FlashcardManager({ onStartStudy, onBack }) {
       setShowAddForm(false);
     } catch (error) {
       console.error('Error adding flashcard:', error);
-      alert('Erro ao adicionar flashcard: ' + (error.message || 'Erro desconhecido'));
+      toast.error('Erro ao adicionar flashcard: ' + (error.message || 'Erro desconhecido'));
     }
   };
 
@@ -70,7 +71,7 @@ function FlashcardManager({ onStartStudy, onBack }) {
       setShowAddForm(false);
     } catch (error) {
       console.error('Error updating flashcard:', error);
-      alert('Erro ao atualizar flashcard');
+      toast.error('Erro ao atualizar flashcard');
     }
   };
 
@@ -82,14 +83,14 @@ function FlashcardManager({ onStartStudy, onBack }) {
         setFlashcards(data);
       } catch (error) {
         console.error('Error deleting flashcard:', error);
-        alert('Erro ao deletar flashcard');
+        toast.error('Erro ao deletar flashcard');
       }
     }
   };
 
   const handleStartStudy = () => {
     if (flashcards.length === 0) {
-      alert('Adicione flashcards antes de começar a estudar!');
+      toast.warning('Adicione flashcards antes de começar a estudar!');
       return;
     }
     onStartStudy(flashcards);
@@ -116,7 +117,7 @@ function FlashcardManager({ onStartStudy, onBack }) {
 
   const handleStartReviewToday = () => {
     if (flashcardsToReviewToday.length === 0) {
-      alert('Parabéns! Você não tem flashcards para revisar hoje. 🎉');
+      toast.success('Parabéns! Você não tem flashcards para revisar hoje. 🎉');
       return;
     }
     onStartStudy(flashcardsToReviewToday);
@@ -129,7 +130,7 @@ function FlashcardManager({ onStartStudy, onBack }) {
         setFlashcards([]);
       } catch (error) {
         console.error('Error clearing flashcards:', error);
-        alert('Erro ao limpar flashcards');
+        toast.error('Erro ao limpar flashcards');
       }
     }
   };
@@ -445,7 +446,7 @@ function AddFlashcardForm({ flashcard, onAdd, onUpdate, onCancel }) {
     const backContent = backEditorRef.current ? backEditorRef.current.innerHTML : '';
     
     if (!frontContent.trim() || !backContent.trim()) {
-      alert('Por favor, preencha a frente e o verso do flashcard.');
+      toast.error('Por favor, preencha a frente e o verso do flashcard.');
       return;
     }
 
@@ -485,7 +486,7 @@ function AddFlashcardForm({ flashcard, onAdd, onUpdate, onCancel }) {
       }
     } catch (error) {
       console.error('Error submitting flashcard:', error);
-      alert('Erro ao salvar flashcard');
+      toast.error('Erro ao salvar flashcard');
     }
   };
 
@@ -770,7 +771,11 @@ function ActivityHeatmap() {
   const maxCount = Math.max(...Object.values(activityData), 1);
 
   // Encontrar o máximo de flashcards agendados para normalizar cores futuras
-  const futureDates = yearDays.filter(date => date > today && isCurrentYear(date));
+  const futureDates = yearDays.filter(date => {
+    const normalizedDate = new Date(date);
+    normalizedDate.setHours(0, 0, 0, 0);
+    return normalizedDate > today && isCurrentYear(date);
+  });
   const maxScheduled = Math.max(...futureDates.map(date => getScheduledFlashcards(date.toISOString().split('T')[0])), 1);
 
   // Função para obter a cor baseada na quantidade (usando cores do projeto)
@@ -833,11 +838,15 @@ function ActivityHeatmap() {
           {/* Grid de quadrados */}
           <div className="heatmap-squares">
             {yearDays.map((date, index) => {
+              // Normalize date to midnight for accurate comparison
+              const normalizedDate = new Date(date);
+              normalizedDate.setHours(0, 0, 0, 0);
+              
               const dateKey = date.toISOString().split('T')[0];
               const count = activityData[dateKey] || 0;
               const isToday = dateKey === todayKey;
-              const isPast = date < today && isCurrentYear(date);
-              const isFuture = date > today && isCurrentYear(date);
+              const isPast = normalizedDate < today && isCurrentYear(date);
+              const isFuture = normalizedDate > today && isCurrentYear(date);
               const scheduledCount = isFuture ? getScheduledFlashcards(dateKey) : (isToday ? todayScheduled : 0);
               
               return (

@@ -1,33 +1,38 @@
-import './NoOptionsAlert.css';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { FileEdit } from 'lucide-react';
 
 function NoOptionsAlert({ count, onEdit, onClose }) {
   if (count === 0) return null;
 
   return (
-    <div className="no-options-alert-overlay" onClick={onClose}>
-      <div className="no-options-alert" onClick={(e) => e.stopPropagation()}>
-        <div className="no-options-alert-header">
-          <h3>⚠️ Questões sem Alternativas</h3>
-          <button className="close-alert-btn" onClick={onClose}>✕</button>
-        </div>
-        <div className="no-options-alert-content">
-          <p>
+    <Dialog open={true} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            ⚠️ Questões sem Alternativas
+          </DialogTitle>
+          <DialogDescription>
             Você tem <strong>{count}</strong> questão{count !== 1 ? 'ões' : ''} sem alternativas cadastradas.
-          </p>
-          <p className="alert-hint">
+          </DialogDescription>
+        </DialogHeader>
+        <Alert className="bg-amber-50 border-amber-200">
+          <AlertDescription className="text-amber-800">
             Adicione alternativas para poder resolver essas questões.
-          </p>
-        </div>
-        <div className="no-options-alert-actions">
-          <button className="btn-edit-questions" onClick={onEdit}>
-            ✏️ Editar Questões
-          </button>
-          <button className="btn-close-alert" onClick={onClose}>
+          </AlertDescription>
+        </Alert>
+        <div className="flex justify-end gap-3 mt-4">
+          <Button variant="outline" onClick={onClose}>
             Fechar
-          </button>
+          </Button>
+          <Button onClick={onEdit}>
+            <FileEdit className="h-4 w-4 mr-2" />
+            Editar Questões
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 

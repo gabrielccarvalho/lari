@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import './StatsSidebar.css';
 
 function StatsSidebar({ questions, onStartExam, onFilterBySubject, onStartFlashcards }) {
@@ -95,7 +96,7 @@ function StatsSidebar({ questions, onStartExam, onFilterBySubject, onStartFlashc
 
   const handleStartNeverCorrectTest = () => {
     if (neverCorrectQuestions.length === 0) {
-      alert('Não há questões nunca acertadas para fazer teste!');
+      toast.warning('Não há questões nunca acertadas para fazer teste!');
       return;
     }
     onStartExam(neverCorrectQuestions);
@@ -106,7 +107,7 @@ function StatsSidebar({ questions, onStartExam, onFilterBySubject, onStartFlashc
       q.subject === subject && q.options && q.options.length > 0
     );
     if (subjectQuestions.length === 0) {
-      alert(`Não há questões de ${subject} disponíveis!`);
+      toast.warning(`Não há questões de ${subject} disponíveis!`);
       return;
     }
     onStartExam(subjectQuestions);

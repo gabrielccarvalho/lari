@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { toast } from 'sonner';
 import './ExamSidebar.css';
 
 function ExamSidebar({ 
@@ -82,7 +83,7 @@ function ExamSidebar({
 
   const handleStartExam = () => {
     if (filteredQuestions.length === 0) {
-      alert('Nenhuma questão encontrada com os filtros selecionados!');
+      toast.warning('Nenhuma questão encontrada com os filtros selecionados!');
       return;
     }
     onStartExam(filteredQuestions);

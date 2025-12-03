@@ -1,5 +1,6 @@
 import mammoth from 'mammoth';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { applyAnswerKey, extractAnswerKeyFromFile } from '../utils/answerKeyParser';
 import { extractTextFromPDF } from '../utils/pdfParser';
 import './PDFUploader.css';
@@ -24,7 +25,7 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
       if (isPDF || isDOCX) {
         setFile(selectedFile);
       } else {
-        alert('Por favor, selecione um arquivo PDF ou DOCX válido.');
+        toast.error('Por favor, selecione um arquivo PDF ou DOCX válido.');
       }
     }
   };
@@ -39,7 +40,7 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
       if (isPDF || isDOCX) {
         setAnswerKeyFile(selectedFile);
       } else {
-        alert('Por favor, selecione um arquivo PDF ou DOCX válido para o gabarito.');
+        toast.error('Por favor, selecione um arquivo PDF ou DOCX válido para o gabarito.');
       }
     }
   };
@@ -114,12 +115,12 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
 
   const handleUpload = async () => {
     if (!file) {
-      alert('Selecione um arquivo primeiro.');
+      toast.warning('Selecione um arquivo primeiro.');
       return;
     }
 
     if (!defaultSubject) {
-      alert('Por favor, defina um assunto padrão.');
+      toast.warning('Por favor, defina um assunto padrão.');
       return;
     }
 
@@ -163,13 +164,13 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
           throw new Error(`Erro ao ler arquivo DOCX: ${error.message || 'Erro desconhecido'}`);
         }
       } else {
-        alert('Formato de arquivo não suportado. Use PDF ou DOCX.');
+        toast.error('Formato de arquivo não suportado. Use PDF ou DOCX.');
         setLoading(false);
         return;
       }
       
       if (!rawText || rawText.trim().length === 0) {
-        alert('Não foi possível extrair texto do arquivo. Verifique se o arquivo não está corrompido ou vazio.');
+        toast.error('Não foi possível extrair texto do arquivo. Verifique se o arquivo não está corrompido ou vazio.');
         setLoading(false);
         return;
       }
@@ -259,7 +260,7 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
       }
 
       if (questions.length === 0) {
-        alert('Nenhuma questão foi encontrada no arquivo. Tente adicionar questões manualmente.');
+        toast.warning('Nenhuma questão foi encontrada no arquivo. Tente adicionar questões manualmente.');
         setLoading(false);
         return;
       }
@@ -274,7 +275,7 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
           console.log('Gabarito aplicado às questões');
         } catch (error) {
           console.warn('Erro ao processar gabarito:', error);
-          alert('Aviso: Não foi possível processar o arquivo de gabarito. As questões serão importadas sem respostas ou com identificação automática.');
+          toast.warning('Aviso: Não foi possível processar o arquivo de gabarito. As questões serão importadas sem respostas ou com identificação automática.');
         }
       }
 
@@ -370,7 +371,7 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
           sampleQuestion: questions[0],
           allQuestions: questions
         });
-        alert(`Nenhuma questão válida foi encontrada após processamento.\n\nTotal processado: ${questions.length}\n\nVerifique o console (F12) para mais detalhes.`);
+        toast.error(`Nenhuma questão válida foi encontrada após processamento. Total processado: ${questions.length}. Verifique o console (F12) para mais detalhes.`);
         setLoading(false);
         return;
       }
@@ -385,7 +386,7 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
         console.log(`📤 Enviando ${totalQuestions} questão(ões) para o App.jsx...`);
         await onQuestionsExtracted(validQuestions);
         setProgress({ stage: 'Concluído!', percentage: 100 });
-        alert(`${totalQuestions} questão(ões) importada(s) com sucesso! ${questionsWithAnswers > 0 ? `${questionsWithAnswers} com resposta identificada.` : 'Tente importar um gabarito ou as respostas serão identificadas automaticamente.'}`);
+        toast.success(`${totalQuestions} questão(ões) importada(s) com sucesso! ${questionsWithAnswers > 0 ? `${questionsWithAnswers} com resposta identificada.` : 'Tente importar um gabarito ou as respostas serão identificadas automaticamente.'}`);
         onClose();
       } catch (error) {
         console.error('❌ Erro ao chamar onQuestionsExtracted:', error);
@@ -395,7 +396,7 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
       }
     } catch (error) {
       console.error('Erro ao processar arquivo:', error);
-      alert(`Erro ao processar o arquivo: ${error.message || 'Erro desconhecido'}. Verifique o arquivo e tente novamente.`);
+      toast.error(`Erro ao processar o arquivo: ${error.message || 'Erro desconhecido'}. Verifique o arquivo e tente novamente.`);
     } finally {
       setLoading(false);
     }

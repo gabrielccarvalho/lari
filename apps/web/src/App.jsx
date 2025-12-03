@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Toaster, toast } from 'sonner';
 import './App.css';
 import AddQuestionForm from './components/AddQuestionForm';
 import Dashboard from './components/Dashboard';
@@ -207,7 +208,7 @@ function App() {
     } catch (error) {
       console.error('❌ Error adding questions:', error);
       const errorMessage = error.message || error.details || 'Erro desconhecido';
-      alert(`Erro ao adicionar questões: ${errorMessage}`);
+      toast.error(`Erro ao adicionar questões: ${errorMessage}`);
       throw error; // Re-throw para que o PDFUploader possa tratar
     }
   };
@@ -219,7 +220,7 @@ function App() {
       setQuestions(data);
     } catch (error) {
       console.error('Error adding question:', error);
-      alert('Erro ao adicionar questão');
+      toast.error('Erro ao adicionar questão');
     }
   };
 
@@ -230,7 +231,7 @@ function App() {
       setQuestions(data);
     } catch (error) {
       console.error('Error deleting question:', error);
-      alert('Erro ao deletar questão');
+      toast.error('Erro ao deletar questão');
     }
   };
 
@@ -261,7 +262,7 @@ function App() {
       }
     } catch (error) {
       console.error('Error updating question:', error);
-      alert('Erro ao atualizar questão');
+      toast.error('Erro ao atualizar questão');
     }
   };
 
@@ -346,7 +347,7 @@ function App() {
 
   const handleStartFlashcards = (flashcards) => {
     if (flashcards.length === 0) {
-      alert('Nenhum flashcard disponível para estudar!');
+      toast.warning('Nenhum flashcard disponível para estudar!');
       return;
     }
     setFlashcardsToStudy(flashcards);
@@ -383,7 +384,7 @@ function App() {
   const handleStartExam = (questionsForExam = null) => {
     const examQs = questionsForExam || filteredQuestions.filter(q => q.options && q.options.length > 0);
     if (examQs.length === 0) {
-      alert('Nenhuma questão com alternativas encontrada nos filtros selecionados!');
+      toast.warning('Nenhuma questão com alternativas encontrada nos filtros selecionados!');
       return;
     }
     setExamQuestions(examQs);
@@ -400,9 +401,10 @@ function App() {
       try {
         await api.deleteAllQuestions();
         setQuestions([]);
+        toast.success('Todas as questões foram removidas com sucesso');
       } catch (error) {
         console.error('Error clearing questions:', error);
-        alert('Erro ao limpar questões');
+        toast.error('Erro ao limpar questões');
       }
     }
   };
@@ -465,7 +467,7 @@ function App() {
   const handleStartWrongQuestionsExam = () => {
     const wrongQuestions = getWrongQuestions();
     if (wrongQuestions.length === 0) {
-      alert('Parabéns! Você não tem questões erradas para revisar. 🎉');
+      toast.success('Parabéns! Você não tem questões erradas para revisar. 🎉');
       return;
     }
     setExamQuestions(wrongQuestions);
@@ -575,6 +577,7 @@ function App() {
 
   return (
     <div className="app">
+      <Toaster position="top-right" richColors />
       <NavigationSidebar currentView={currentView} onNavigate={handleNavigate} />
       
       <div className="main-content with-sidebar">
