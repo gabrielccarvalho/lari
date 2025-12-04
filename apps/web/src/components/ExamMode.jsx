@@ -549,15 +549,22 @@ function ExamMode({ questions, onBack, onSetDifficulty, onUpdateStats }) {
             ← Anterior
           </button>
 
-          {currentQuestionIndex === questions.length - 1 ? (
-            <button className="finish-exam-btn" onClick={handleFinishExam}>
-              Finalizar Prova
-            </button>
-          ) : (
-            <button className="nav-btn" onClick={handleNext}>
-              Próxima →
-            </button>
-          )}
+          <div className="nav-right-buttons">
+            {currentQuestionIndex === questions.length - 1 ? (
+              <button className="finish-exam-btn" onClick={handleFinishExam}>
+                Finalizar Prova
+              </button>
+            ) : (
+              <>
+                <button className="nav-btn" onClick={handleNext}>
+                  Próxima →
+                </button>
+                <button className="nav-btn skip-btn" onClick={handleNext}>
+                  Próxima Questão
+                </button>
+              </>
+            )}
+          </div>
         </div>
       </div>
 

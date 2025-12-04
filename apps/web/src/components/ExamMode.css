@@ -255,6 +255,13 @@
   justify-content: space-between;
 }
 
+.nav-right-buttons {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin-left: auto;
+}
+
 .nav-btn {
   padding: 0.75rem 2rem;
   background: #6b7280;
@@ -274,6 +281,14 @@
 .nav-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.skip-btn {
+  background: #f59e0b !important;
+}
+
+.skip-btn:hover:not(:disabled) {
+  background: #d97706 !important;
 }
 
 .finish-exam-btn {

@@ -32,8 +32,8 @@ function NavigationSidebar({ currentView, onNavigate }) {
 
   return (
     <div className={cn(
-      "fixed left-0 top-0 h-screen bg-gradient-to-b from-slate-900 to-slate-800 text-white transition-all duration-300 z-[1000] shadow-xl flex flex-col",
-      isOpen ? "w-[280px]" : "w-[70px]"
+      "fixed left-0 top-0 h-screen bg-gradient-to-b from-slate-900 to-slate-800 text-white transition-all duration-300 z-[1000] shadow-xl flex flex-col navigation-sidebar",
+      isOpen ? "w-[280px]" : "w-[70px] closed"
     )}>
       <Button
         variant="default"
@@ -44,11 +44,11 @@ function NavigationSidebar({ currentView, onNavigate }) {
         onClick={() => setIsOpen(!isOpen)}
         title={isOpen ? 'Recolher' : 'Expandir'}
       >
-        {isOpen ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+        {isOpen ? <ChevronLeft className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
       </Button>
 
-      <div className="p-8 h-full overflow-y-auto flex flex-col justify-between">
-        <nav className="flex flex-col gap-3 flex-1 justify-between min-h-0">
+      <div className="flex flex-col justify-between h-full p-8 overflow-y-auto">
+        <nav className="flex flex-col justify-between flex-1 min-h-0 gap-3">
           <div className="flex flex-col gap-3">
             {menuItems.slice(0, 2).map((item) => {
               const Icon = item.icon;
@@ -67,9 +67,9 @@ function NavigationSidebar({ currentView, onNavigate }) {
                 >
                   <Icon className={cn("h-7 w-7 flex-shrink-0")} />
                   {isOpen && (
-                    <div className="flex flex-col gap-1 text-left flex-1 min-w-0">
+                    <div className="flex flex-col flex-1 min-w-0 gap-1 text-left">
                       <span className="text-lg font-semibold leading-tight">{item.label}</span>
-                      <span className="text-sm opacity-80 leading-tight">{item.description}</span>
+                      <span className="text-sm leading-tight opacity-80">{item.description}</span>
                     </div>
                   )}
                 </Button>

@@ -21,11 +21,15 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
       const isPDF = selectedFile.type === 'application/pdf';
       const isDOCX = selectedFile.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
                      selectedFile.name.toLowerCase().endsWith('.docx');
+      const isImage = selectedFile.type === 'image/jpeg' || 
+                     selectedFile.type === 'image/jpg' ||
+                     selectedFile.name.toLowerCase().endsWith('.jpg') ||
+                     selectedFile.name.toLowerCase().endsWith('.jpeg');
       
-      if (isPDF || isDOCX) {
+      if (isPDF || isDOCX || isImage) {
         setFile(selectedFile);
       } else {
-        toast.error('Por favor, selecione um arquivo PDF ou DOCX válido.');
+        toast.error('Por favor, selecione um arquivo PDF, DOCX ou JPG válido.');
       }
     }
   };
@@ -131,6 +135,10 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
       const isPDF = file.type === 'application/pdf';
       const isDOCX = file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
                      file.name.toLowerCase().endsWith('.docx');
+      const isImage = file.type === 'image/jpeg' || 
+                     file.type === 'image/jpg' ||
+                     file.name.toLowerCase().endsWith('.jpg') ||
+                     file.name.toLowerCase().endsWith('.jpeg');
       
       // Extrair texto bruto primeiro
       let rawText = '';
@@ -163,8 +171,145 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
           console.error('❌ Erro ao extrair texto do DOCX:', error);
           throw new Error(`Erro ao ler arquivo DOCX: ${error.message || 'Erro desconhecido'}`);
         }
+      } else if (isImage) {
+        setProgress({ stage: 'Processando imagem com IA...', percentage: 10 });
+        try {
+          // Converter imagem para base64
+          const base64Image = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              const base64 = reader.result.split(',')[1];
+              resolve(base64);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          
+          // Enviar para o backend processar a imagem
+          const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+          const response = await fetch(`${API_BASE_URL}/api/extract-questions-from-image`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              image: base64Image,
+              defaults: {
+                subject: defaultSubject,
+                year: parseInt(defaultYear),
+              }
+            }),
+          });
+          
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.error || 'Erro ao processar imagem');
+          }
+          
+          const data = await response.json();
+          if (data.questions && Array.isArray(data.questions) && data.questions.length > 0) {
+            console.log(`✅ ${data.questions.length} questão(ões) extraída(s) da imagem`);
+            setProgress({ stage: `${data.questions.length} questão(ões) identificada(s)!`, percentage: 60 });
+            
+            // Aplicar gabarito se fornecido
+            let questions = data.questions;
+            if (answerKeyFile) {
+              try {
+                setProgress({ stage: 'Processando arquivo de gabarito...', percentage: 65 });
+                const answerKey = await extractAnswerKeyFromFile(answerKeyFile);
+                questions = applyAnswerKey(questions, answerKey);
+                setProgress({ stage: 'Gabarito aplicado às questões!', percentage: 70 });
+                console.log('Gabarito aplicado às questões');
+              } catch (error) {
+                console.warn('Erro ao processar gabarito:', error);
+                toast.warning('Aviso: Não foi possível processar o arquivo de gabarito. As questões serão importadas sem respostas ou com identificação automática.');
+              }
+            }
+            
+            // Identificar respostas automaticamente para questões sem resposta
+            const questionsWithoutAnswers = questions.filter(q => !q.correctAnswer);
+            if (questionsWithoutAnswers.length > 0) {
+              try {
+                console.log(`Identificando respostas automaticamente para ${questionsWithoutAnswers.length} questão(ões)...`);
+                const questionsWithAIAnswers = await identifyAnswersWithAI(questionsWithoutAnswers);
+                
+                if (questionsWithAIAnswers && Array.isArray(questionsWithAIAnswers)) {
+                  questions = questions.map(q => {
+                    const aiQuestion = questionsWithAIAnswers.find(aq => 
+                      aq && aq.text === q.text && aq.options && q.options && 
+                      JSON.stringify(aq.options) === JSON.stringify(q.options)
+                    );
+                    return aiQuestion && aiQuestion.correctAnswer ? aiQuestion : q;
+                  });
+                }
+              } catch (error) {
+                console.warn('Erro ao identificar respostas com IA, continuando sem respostas:', error);
+              }
+            }
+            
+            // Normalizar questões
+            const normalizedQuestions = questions.map((q, idx) => {
+              if (!q.options) {
+                q.options = [];
+              } else if (!Array.isArray(q.options)) {
+                console.warn(`Questão ${idx + 1}: 'options' não é array, convertendo...`, q.options);
+                q.options = [];
+              } else {
+                q.options = q.options.filter(opt => 
+                  opt !== null && 
+                  opt !== undefined && 
+                  typeof opt === 'string' && 
+                  opt.trim().length > 0
+                );
+              }
+              
+              if (!q.text || typeof q.text !== 'string') {
+                q.text = '';
+              } else {
+                q.text = q.text.trim();
+              }
+              
+              return q;
+            });
+            
+            const validQuestions = normalizedQuestions.filter((q, idx) => {
+              if (!q) {
+                console.warn(`Questão ${idx + 1}: Objeto vazio ou undefined`);
+                return false;
+              }
+              
+              if (!q.text || q.text.length === 0) {
+                console.warn(`Questão ${idx + 1}: Sem texto válido`);
+                return false;
+              }
+              
+              return true;
+            });
+            
+            if (validQuestions.length === 0) {
+              toast.error('Nenhuma questão válida foi encontrada na imagem.');
+              setLoading(false);
+              return;
+            }
+            
+            const questionsWithAnswers = validQuestions.filter(q => q.correctAnswer).length;
+            const totalQuestions = validQuestions.length;
+            
+            setProgress({ stage: 'Salvando questões no banco de dados...', percentage: 95 });
+            console.log(`Enviando ${totalQuestions} questão(ões) válida(s) para o banco de dados...`);
+            
+            await onQuestionsExtracted(validQuestions);
+            setProgress({ stage: 'Concluído!', percentage: 100 });
+            toast.success(`${totalQuestions} questão(ões) importada(s) com sucesso! ${questionsWithAnswers > 0 ? `${questionsWithAnswers} com resposta identificada.` : 'Tente importar um gabarito ou as respostas serão identificadas automaticamente.'}`);
+            onClose();
+            return;
+          } else {
+            throw new Error('Nenhuma questão foi encontrada na imagem');
+          }
+        } catch (error) {
+          console.error('❌ Erro ao processar imagem:', error);
+          throw new Error(`Erro ao processar imagem: ${error.message || 'Erro desconhecido'}`);
+        }
       } else {
-        toast.error('Formato de arquivo não suportado. Use PDF ou DOCX.');
+        toast.error('Formato de arquivo não suportado. Use PDF, DOCX ou JPG.');
         setLoading(false);
         return;
       }
@@ -407,7 +552,11 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
     const isPDF = file.type === 'application/pdf';
     const isDOCX = file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
                    file.name.toLowerCase().endsWith('.docx');
-    return isPDF ? 'PDF' : isDOCX ? 'DOCX' : '';
+    const isImage = file.type === 'image/jpeg' || 
+                   file.type === 'image/jpg' ||
+                   file.name.toLowerCase().endsWith('.jpg') ||
+                   file.name.toLowerCase().endsWith('.jpeg');
+    return isPDF ? 'PDF' : isDOCX ? 'DOCX' : isImage ? 'JPG' : '';
   };
 
   return (
@@ -416,7 +565,7 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
       
       <div className="upload-info">
         <p>⚠️ O sistema tentará identificar automaticamente as questões no arquivo.</p>
-        <p>Formatos suportados: PDF e DOCX (Word)</p>
+        <p>Formatos suportados: PDF, DOCX (Word) e JPG (imagens)</p>
         <p>Defina os valores padrão para as questões importadas:</p>
       </div>
 
@@ -447,18 +596,18 @@ function PDFUploader({ onQuestionsExtracted, onClose }) {
         <label className="file-section-label">Arquivo com Questões *</label>
         <input
           type="file"
-          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept=".pdf,.docx,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/jpg"
           onChange={handleFileChange}
           id="file-upload"
         />
         <label htmlFor="file-upload" className="file-label">
           {file ? (
             <>
-              {file.type === 'application/pdf' ? '📄' : '📝'} {file.name}
+              {file.type === 'application/pdf' ? '📄' : file.type.startsWith('image/') ? '🖼️' : '📝'} {file.name}
               <span className="file-type-badge">{getFileType()}</span>
             </>
           ) : (
-            '📎 Escolher arquivo (PDF ou DOCX)'
+            '📎 Escolher arquivo (PDF, DOCX ou JPG)'
           )}
         </label>
       </div>

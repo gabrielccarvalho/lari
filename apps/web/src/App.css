@@ -13,10 +13,12 @@
 
 .main-content.with-sidebar {
   margin-left: 280px;
+  transition: margin-left 0.3s ease;
 }
 
 /* Quando a sidebar está fechada, ajusta o margin-left para ocupar mais espaço */
-.navigation-sidebar.closed + .main-content {
+.navigation-sidebar.closed ~ .main-content.with-sidebar,
+.app:has(.navigation-sidebar.closed) .main-content.with-sidebar {
   margin-left: 70px;
 }
 

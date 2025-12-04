@@ -1151,6 +1151,121 @@ ${q.options && q.options.length > 0
     }
   });
 
+  // POST /api/extract-questions-from-image - Extract questions from JPEG image using AI Vision
+  fastify.post('/api/extract-questions-from-image', async (request, reply) => {
+    try {
+      const { image, defaults } = request.body;
+      
+      if (!image || typeof image !== 'string') {
+        return reply.code(400).send({ error: 'Imagem em base64 é obrigatória' });
+      }
+
+      if (!process.env.OPENAI_API_KEY) {
+        fastify.log.warn('OPENAI_API_KEY não configurada. Não é possível processar imagens.');
+        return reply.code(500).send({ 
+          error: 'OPENAI_API_KEY não configurada',
+          message: 'Configure a variável de ambiente OPENAI_API_KEY para usar processamento de imagens'
+        });
+      }
+
+      fastify.log.info('Processando imagem com IA de visão...');
+
+      const systemPrompt = `Você é um especialista em extrair questões de múltipla escolha de imagens de provas e exercícios.
+
+Sua tarefa é analisar a imagem fornecida e extrair TODAS as questões de múltipla escolha presentes, identificando:
+1. O número da questão (se visível)
+2. O enunciado completo da questão
+3. Todas as alternativas (A, B, C, D, E) com seus textos completos
+4. A resposta correta (se indicada na imagem, como gabarito ou marcação)
+
+INSTRUÇÕES:
+- Extraia TODAS as questões visíveis na imagem
+- Preserve o texto exato das alternativas
+- Se houver múltiplas questões na imagem, extraia todas
+- Se a resposta correta estiver marcada ou indicada, identifique-a
+- Seja preciso e completo na extração do texto`;
+
+      const userPrompt = `Analise esta imagem de uma prova ou exercício e extraia todas as questões de múltipla escolha presentes.
+
+Formato esperado:
+- Para cada questão, extraia o número (se visível), o enunciado completo e todas as alternativas (A, B, C, D, E)
+- Se a resposta correta estiver indicada na imagem, identifique-a
+- Retorne um JSON válido com todas as questões encontradas`;
+
+      try {
+        const { object } = await generateObject({
+          model: openai('gpt-4o'),
+          schema: questionsExtractionSchema,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { 
+              role: 'user', 
+              content: [
+                { type: 'text', text: userPrompt },
+                { 
+                  type: 'image', 
+                  image: image,
+                  mimeType: 'image/jpeg'
+                }
+              ]
+            }
+          ],
+          temperature: 0.1,
+          maxTokens: 4000,
+        });
+
+        if (!object || !object.questions || object.questions.length === 0) {
+          fastify.log.warn('Nenhuma questão encontrada na imagem');
+          return { questions: [] };
+        }
+
+        // Converter questões do formato da IA para o formato do banco de dados
+        const questions = object.questions.map((q) => {
+          const question = {
+            text: q.enunciado || '',
+            options: q.options || [],
+            correctAnswer: q.correctAnswer ? q.correctAnswer.toUpperCase() : null,
+            subject: defaults?.subject || null,
+            year: defaults?.year || null,
+            source: defaults?.source || null,
+            difficulty: null,
+            attempts: 0,
+            correct: 0,
+            lastAttemptCorrect: null,
+          };
+
+          // Validar correctAnswer
+          if (question.correctAnswer && !/^[A-E]$/.test(question.correctAnswer)) {
+            question.correctAnswer = null;
+          }
+
+          // Se não há alternativas suficientes, remover correctAnswer
+          if (question.correctAnswer && question.options.length < 2) {
+            question.correctAnswer = null;
+          }
+
+          return question;
+        }).filter(q => q.text && q.text.length >= 10);
+
+        fastify.log.info(`${questions.length} questão(ões) extraída(s) da imagem`);
+
+        return { questions };
+      } catch (error) {
+        fastify.log.error('Erro ao processar imagem com IA:', error);
+        return reply.code(500).send({ 
+          error: 'Erro ao processar imagem',
+          message: error.message || 'Erro desconhecido ao processar a imagem'
+        });
+      }
+    } catch (error) {
+      fastify.log.error('Erro ao extrair questões da imagem:', error);
+      return reply.code(500).send({ 
+        error: 'Erro ao processar requisição',
+        message: error.message || 'Erro desconhecido'
+      });
+    }
+  });
+
   return fastify;
 }
 

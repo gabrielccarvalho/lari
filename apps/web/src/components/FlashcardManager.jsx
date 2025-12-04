@@ -115,6 +115,36 @@ function FlashcardManager({ onStartStudy, onBack }) {
 
   const flashcardsToReviewToday = getFlashcardsToReviewToday();
 
+  // Obter flashcards para revisar esta semana (excluindo os de hoje)
+  const getFlashcardsToReviewThisWeek = () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Calcular o final da semana (domingo)
+    const endOfWeek = new Date(today);
+    const dayOfWeek = today.getDay(); // 0 = domingo, 6 = sábado
+    const daysUntilSunday = dayOfWeek === 0 ? 0 : 7 - dayOfWeek;
+    endOfWeek.setDate(today.getDate() + daysUntilSunday);
+    endOfWeek.setHours(23, 59, 59, 999);
+    
+    // Amanhã para excluir os cards de hoje
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    
+    return flashcards.filter(card => {
+      // Cards sem nextReviewDate não contam (já estão em "Para Revisar Hoje")
+      if (!card.nextReviewDate) return false;
+      
+      const reviewDate = new Date(card.nextReviewDate);
+      reviewDate.setHours(0, 0, 0, 0);
+      
+      // Card está agendado para esta semana se a data está entre amanhã e o final da semana
+      return reviewDate >= tomorrow && reviewDate <= endOfWeek;
+    });
+  };
+
+  const flashcardsToReviewThisWeek = getFlashcardsToReviewThisWeek();
+
   const handleStartReviewToday = () => {
     if (flashcardsToReviewToday.length === 0) {
       toast.success('Parabéns! Você não tem flashcards para revisar hoje. 🎉');
@@ -154,8 +184,8 @@ function FlashcardManager({ onStartStudy, onBack }) {
         </button>
         <h1>🎴 Banco de Flashcards</h1>
         {flashcards.length > 0 && (
-          <button className="btn btn-danger" onClick={handleClearAll}>
-            Limpar Tudo
+          <button className="clear-all-btn" onClick={handleClearAll} title="Limpar todos os flashcards">
+            🗑️
           </button>
         )}
       </div>
@@ -240,12 +270,12 @@ function FlashcardManager({ onStartStudy, onBack }) {
             </div>
 
             <div className="stat-card">
-              <div className="stat-icon">✅</div>
+              <div className="stat-icon">📆</div>
               <div className="stat-content">
                 <div className="stat-value">
-                  {flashcards.filter(card => card.difficulty === 'easy').length}
+                  {flashcardsToReviewThisWeek.length}
                 </div>
-                <div className="stat-label">Cards Fáceis</div>
+                <div className="stat-label">Cards para a Semana</div>
               </div>
             </div>
 
